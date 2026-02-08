@@ -10,6 +10,20 @@ This project implements the core concepts of a distributed commit log system:
 - **Consumer Groups**: Progress tracking and message delivery guarantees across multiple consumers.
 - **TCP Protocol**: A custom JSON-over-TCP protocol for communication.
 
+## Architecture
+
+The system consists of three main components interacting over TCP:
+
+- **Broker**: The central server that manages topic partitions, appends messages to logs, and handles consumer offsets.
+- **Producer**: A client that sends messages to specific topics and partitions.
+- **Consumer**: A polling client that reads messages and commits its progress to the broker.
+
+### Data Flow
+
+1. **Produce**: The Producer sends a `PRODUCE` request. The Broker appends it to the `CommitLog` and returns the file offset.
+2. **Fetch**: The Consumer sends a `FETCH` request with an offset. The Broker reads from that offset and returns matching messages.
+3. **Commit**: The Consumer sends a `COMMIT_OFFSET` request to save its progress in a Consumer Group.
+
 ## Key Features (Educational Edition)
 
 This version of `node_kafka` has been enhanced with deep visibility and architectural realism to help students understand how message brokers work "under the hood."
