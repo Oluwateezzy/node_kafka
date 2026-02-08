@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const MAX_SEGMENT_SIZE = 1024;
+const INDEX_INTERVAL_BYTES = 100;
 
 class CommitLog {
 
@@ -46,6 +47,16 @@ class CommitLog {
         }
         const relativeOffset = fs.statSync(activePath).size;
         fs.appendFileSync(activePath, formattedMessage);
+
+        const indexPath = activePath.replace('.log', '.index');
+        const lastIndexEntryPos = stats.size;
+
+        if (Math.floor(lastIndexEntryPos / INDEX_INTERVAL_BYTES) < Math.floor((lastIndexEntryPos + msgSize) / INDEX_INTERVAL_BYTES)) {
+            const indexEntry = `${baseOffset + relativeOffset}, ${relativeOffset}\n`;
+            fs.appendFileSync(indexPath, indexEntry);
+            console.log(`[INDEX] Added entry to ${path.basename(indexPath)}: ${indexEntry.trim()}`);
+        }
+
         return baseOffset + relativeOffset; 
     }
 

@@ -25,6 +25,11 @@ class Broker {
 
             socket.on('data', async (data) => {
                 const chunks = data.toString().split('\n');
+
+                console.log(`[TCP] Received ${data.length} bytes`);
+                
+                const hex = data.toString('hex').match(/.{1,2}/g).join(' ');
+                console.log(`[TCP] Hex: ${hex}`);
                 
                 for (const chunk of chunks) {
                     if (!chunk.trim()) continue;
@@ -32,6 +37,7 @@ class Broker {
                     try {
                         const request = JSON.parse(chunk);
                         console.log('Received request:', request.type);
+                        console.log(`[PARSED] Request type: ${request.type}`);
 
                         if (request.type === 'COMMIT_OFFSET') {
                             const key = `${request.topic}-${request.partition}:${request.groupId}`;
@@ -66,6 +72,21 @@ class Broker {
                                 messages,
                                 nextOffset
                             }) + '\n');
+                        } else if (request.type === 'METADATA') {
+                            socket.write(JSON.stringify({
+                                type: 'metadata_response',
+                                brokers: [{ id: 0, host: 'localhost', port: this.port }],
+                                topics: [
+                                    { 
+                                        name: request.topic || 'all', 
+                                        partitions: [
+                                            { id: 0, leader: 0 },
+                                            { id: 1, leader: 0 }
+                                        ] 
+                                    }
+                                ]
+                            }) + '\n');
+                            console.log(`[METADATA] Served cluster layout for topic: ${request.topic}`);
                         }
                     } catch (error) {
                         console.error('Error parsing request:', error, 'Chunk:', chunk);

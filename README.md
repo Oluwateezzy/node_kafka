@@ -10,19 +10,30 @@ This project implements the core concepts of a distributed commit log system:
 - **Consumer Groups**: Progress tracking and message delivery guarantees across multiple consumers.
 - **TCP Protocol**: A custom JSON-over-TCP protocol for communication.
 
-## Architecture
+## Key Features (Educational Edition)
 
-The system consists of three main components interacting over TCP:
+This version of `node_kafka` has been enhanced with deep visibility and architectural realism to help students understand how message brokers work "under the hood."
 
-- **Broker**: The central server that manages topic partitions, appends messages to logs, and handles consumer offsets.
-- **Producer**: A client that sends messages to specific topics and partitions.
-- **Consumer**: A polling client that reads messages and commits its progress to the broker.
+### 1. Protocol Visibility (TCP Framing)
+The broker now logs raw TCP chunks vs. parsed JSON packets. This helps visualize how stream-based protocols handle message boundaries.
+- **Check the console**: Look for `[TCP] Hex:` and `[PARSED] Request type:` logs.
 
-### Data Flow
+### 2. Segment Inspector Tool
+Verify the on-disk storage layout directly.
+```bash
+node tools/inspect.js data/test-topic/0/0000000000.log
+```
+This tool shows the **Physical Position** (byte offset) vs. the **Logical Offset** for every message in a segment.
 
-1. **Produce**: The Producer sends a `PRODUCE` request. The Broker appends it to the `CommitLog` and returns the file offset.
-2. **Fetch**: The Consumer sends a `FETCH` request with an offset. The Broker reads from that offset and returns matching messages.
-3. **Commit**: The Consumer sends a `COMMIT_OFFSET` request to save its progress in a Consumer Group.
+### 3. Sparse Indexing
+Implemented `.index` files to demonstrate how Kafka avoids linear scans in massive log files.
+- **Optimization**: The broker only records an index entry every 100 bytes (configurable).
+- **Check the data folder**: Look for `.index` files alongside `.log` segments.
+
+### 4. Metadata & Discovery API
+Simulates how producers discover the cluster layout.
+- **New Request**: `type: 'METADATA'`
+- **Discovery**: Producers can call `await producer.getMetadata('topic')` to fetch broker and partition information.
 
 ## Getting Started
 
@@ -30,29 +41,26 @@ The system consists of three main components interacting over TCP:
 - Node.js (v14+)
 
 ### 1. Start the Broker
-The broker listens on port `9092` by default.
 ```bash
 node broker.js
 ```
 
-### 2. Run a Consumer
-In a new terminal, start a consumer to monitor a topic:
+### 2. Run the Segment Inspector (after producing data)
 ```bash
-node example_test/run-consumer.js
+node tools/inspect.js <path-to-log-file>
 ```
 
-### 3. Run a Producer
-In another terminal, send some test messages:
+### 3. Test Metadata Discovery
 ```bash
-node example_test/run-producer.js
+node tools/test_producer_metadata.js
 ```
 
 ## Core Components
 
-- **`broker.js`**: The TCP server handling requests.
-- **`commitLog.js`**: Handles file-based storage, rotation, and reading.
-- **`producer.js`**: Client library for sending messages.
-- **`consumer.js`**: Client library for polling and group management.
+- **`broker.js`**: Now includes protocol logging and a Metadata API.
+- **`commitLog.js`**: Now implements Sparse Indexing with `.index` files.
+- **`tools/inspect.js`**: Low-level log inspection utility.
+- **`producer.js`**: Enhanced with metadata discovery methods.
 
 ## Project Structure
 

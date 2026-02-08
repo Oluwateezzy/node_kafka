@@ -7,3 +7,9 @@
 {"user":"Alice","action":"click"}
 {"user":"Bob","action":"buy"}
 {"msg":"Hello P0"}
+{"user":"Alice","action":"click"}
+{"user":"Bob","action":"buy"}
+{"msg":"Hello P0"}
+{"user":"Alice","action":"click"}
+{"user":"Bob","action":"buy"}
+{"msg":"Hello P0"}

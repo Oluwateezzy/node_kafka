@@ -46,6 +46,23 @@ class Producer {
             });
         })
     }
+    async getMetadata(topic) {
+        return new Promise((resolve, reject) => {
+            const request = {
+                type: 'METADATA',
+                topic
+            };
+            this.client.write(JSON.stringify(request) + '\n');
+            this.client.once('data', (data) => {
+                const response = JSON.parse(data.toString());
+                if (response.type === 'metadata_response') {
+                    resolve(response);
+                } else {
+                    reject(new Error(`Unexpected response type: ${response.type}`));
+                }
+            });
+        });
+    }
     disconnect() {
         this.client.destroy();
     }
